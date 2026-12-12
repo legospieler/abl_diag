@@ -39,7 +39,6 @@ class AblDiagnosticSensor(SensorEntity):
             return "running"
         return self.coordinator.last_result.get("status", "Noch keine Messung")
 
-
     @property
     def extra_state_attributes(self):
         result = dict(self.coordinator.last_result)
@@ -65,7 +64,7 @@ class AblDiagnosticSensor(SensorEntity):
                 key: value for key, value in event.items()
                 if key not in ("timestamp", "event")
             }
-            suffix = __import__("json").dumps(
+            suffix = json.dumps(
                 details, ensure_ascii=False, separators=(",", ":"), default=str
             ) if details else ""
             report_lines.append(f"{timestamp} | {name}" + (f" | {suffix}" if suffix else ""))
