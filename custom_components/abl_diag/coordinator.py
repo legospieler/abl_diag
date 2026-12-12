@@ -17,6 +17,12 @@ from .serial_protocol import AblSerial
 
 _LOGGER = logging.getLogger(__name__)
 
+# State byte documented in the low byte of register 0x002E.
+_DISABLED_STATE = 0xE0
+_ENABLED_STATES = {0xA1, 0xB1, 0xB2, 0xC2, 0xC3, 0xC4, 0xF7}
+_STATE_REGISTER_BLOCK = 0x002E
+_STATE_REGISTER_COUNT = 5
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -71,7 +77,6 @@ class AblDiagCoordinator(DataUpdateCoordinator):
             except Exception as err:
                 errors[f"0x{start:04X}"] = str(err)
         if errors:
-            # A partial register snapshot is not reported as a successful read.
             self.comm_state = "offline"
             self.last_error = f"Register-Lesefehler: {json.dumps(errors, ensure_ascii=False)}"
             self._publish()
@@ -82,16 +87,52 @@ class AblDiagCoordinator(DataUpdateCoordinator):
         command = CMD_ENABLE if enabled else CMD_DISABLE
         await self._async_io(self.client.write_register, CONTROL_REGISTER, command)
 
+    async def _async_verify_state(self, enabled: bool) -> int:
+        """Read the documented state byte and verify the requested outlet state."""
+        words = await self._async_io(
+            self.client.read_registers, _STATE_REGISTER_BLOCK, _STATE_REGISTER_COUNT
+        )
+        if len(words) != _STATE_REGISTER_COUNT:
+            raise RuntimeError(
+                f"Zustandsrückmeldung unvollständig: {len(words)} statt "
+                f"{_STATE_REGISTER_COUNT} Register"
+            )
+        # In the combined 0x002E value, the first word contains ID 0x2E
+        # in its high byte and the state code in its low byte.
+        state = words[0] & 0xFF
+        if enabled and state not in _ENABLED_STATES:
+            raise RuntimeError(
+                f"Wallbox wurde nicht als Enabled bestätigt (Status 0x{state:02X})"
+            )
+        if not enabled and state != _DISABLED_STATE:
+            raise RuntimeError(
+                f"Wallbox wurde nicht als Disabled bestätigt (Status 0x{state:02X})"
+            )
+        return state
+
+    async def _async_switch_and_verify(self, enabled: bool) -> int:
+        await self._async_set_state(enabled)
+        return await self._async_verify_state(enabled)
+
     async def async_run_diagnostic(self, vehicle_connected: bool):
         async with self._lock:
             if self.running:
                 raise RuntimeError("Eine Diagnose läuft bereits")
             self.running = True
+            enable_attempted = False
+            disabled_confirmed = False
+            primary_error: BaseException | None = None
             try:
-                await self._async_set_state(True)
+                # Mark before writing: a timeout can occur after the command
+                # reached the EVSE, so even an ambiguous enable failure needs cleanup.
+                enable_attempted = True
+                await self._async_switch_and_verify(True)
                 first = await self._async_read_all()
-                await self._async_set_state(False)
+
+                await self._async_switch_and_verify(False)
+                disabled_confirmed = True
                 second = await self._async_read_all()
+
                 result = {
                     "timestamp": _now().isoformat(),
                     "vehicle_selection": "eingesteckt" if vehicle_connected else "nicht_eingesteckt",
@@ -108,7 +149,8 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                 self.last_result = result
                 self._publish()
                 return result
-            except Exception as err:
+            except BaseException as err:
+                primary_error = err
                 self.last_result = {
                     "status": "error",
                     "error": str(err),
@@ -117,6 +159,32 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                 self._publish()
                 raise
             finally:
+                # Retry/ensure Disabled on every path after an enable attempt,
+                # unless a Disabled read-back has already been positively seen.
+                if enable_attempted and not disabled_confirmed:
+                    try:
+                        await self._async_switch_and_verify(False)
+                    except Exception as cleanup_err:
+                        self.comm_state = "offline"
+                        cleanup_message = (
+                            "SICHERHEITSFEHLER: Disabled konnte nach dem Diagnosefehler "
+                            f"nicht bestätigt werden: {type(cleanup_err).__name__}: {cleanup_err}"
+                        )
+                        self.last_error = cleanup_message
+                        if self.last_result:
+                            self.last_result["disable_recovery_error"] = cleanup_message
+                        self._publish()
+                        _LOGGER.exception(cleanup_message)
+                        # Preserve the original failure/cancellation. If the
+                        # workflow otherwise succeeded, fail it due to unsafe state.
+                        if primary_error is None:
+                            self.last_result = {
+                                "status": "error",
+                                "error": cleanup_message,
+                                "timestamp": _now().isoformat(),
+                            }
+                            self._publish()
+                            raise RuntimeError(cleanup_message) from cleanup_err
                 self.running = False
 
     def _append_csv(self, result):
@@ -132,7 +200,7 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                 "timestamp": result["timestamp"],
                 "vehicle_selection": result["vehicle_selection"],
                 "status": result["status"],
-                "enabled_registers_json": json.dumps(result["enabled_registers"], ensure_ascii=False),
-                "disabled_registers_json": json.dumps(result["disabled_registers"], ensure_ascii=False),
-                "differences_json": json.dumps(result["differences"], ensure_ascii=False),
+                "enabled_registers_json": json.dumps(result.get("enabled_registers", {}), ensure_ascii=False),
+                "disabled_registers_json": json.dumps(result.get("disabled_registers", {}), ensure_ascii=False),
+                "differences_json": json.dumps(result.get("differences", {}), ensure_ascii=False),
             })
