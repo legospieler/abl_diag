@@ -36,6 +36,12 @@ Das ist keine vollständige interne Registerliste der Wallbox. Nicht dokumentier
 
 ## Sicherheit / Teststatus
 
-Die Enabled-/Disabled-Umschaltung beeinflusst den Ladebetrieb und kann einen Ladevorgang unterbrechen. Die Integration darf erst nach Prüfung der Zustandsrückmeldung und des Fehler-/Abbruchverhaltens am konkreten Gerät produktiv verwendet werden.
+Die Enabled-/Disabled-Umschaltung beeinflusst den Ladebetrieb und kann einen Ladevorgang unterbrechen. Nach jedem Schaltbefehl wird der dokumentierte Statusblock ab `0x002E` erneut gelesen:
 
-**Dieser Entwicklungsstand ist nicht am realen Gerät validiert und noch nicht für den produktiven Einsatz freigegeben.** Vorher sind insbesondere Zustandsbestätigung, Wiederherstellung bei Kommunikationsfehlern, vollständige Tests und CSV-Download-Oberfläche zu vervollständigen.
+- **Enabled** gilt nur bei einem bekannten aktiven Zustand (A1, B1, B2, C2, C3, C4 oder F7) als bestätigt.
+- **Disabled** gilt ausschließlich bei Zustand E0 als bestätigt.
+- Fehlende, unvollständige oder unerwartete Rückmeldungen brechen die Diagnose ab.
+
+Sobald ein Enable-Befehl versucht wurde, führt jeder Fehlerpfad einen bestmöglichen Rückschaltversuch auf Disabled einschließlich erneuter Zustandsprüfung aus. Das gilt auch bei einem Timeout beim Enable-Schreibbefehl, weil der Befehl die Wallbox trotz fehlender Antwort erreicht haben könnte. Scheitert die Rückschaltung, wird ein deutlich gekennzeichneter Sicherheitsfehler gespeichert und der ursprüngliche Diagnosefehler bleibt als auslösender Fehler erhalten. Ein erfolgreich abgeschlossener Messdatensatz wird in diesem Fall nicht erzeugt.
+
+**Dieser Entwicklungsstand ist nicht am realen Gerät validiert und noch nicht für den produktiven Einsatz freigegeben.** Die neuen Zustands- und Fehlerpfadtests müssen in CI erfolgreich sein; anschließend sind insbesondere die Statuscodes und das Rückschaltverhalten am konkreten Gerät zu verifizieren. Die CSV-Download-Oberfläche ist weiterhin offen.
