@@ -13,7 +13,7 @@ from typing import Any, Callable
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .const import CMD_DISABLE, CMD_ENABLE, CONTROL_REGISTER, DOMAIN, READ_BLOCKS
+from .const import CMD_DISABLE, CMD_WAITING, CONTROL_REGISTER, DOMAIN, READ_BLOCKS
 from .serial_protocol import AblSerial
 
 _LOGGER = logging.getLogger(__name__)
@@ -163,7 +163,8 @@ class AblDiagCoordinator(DataUpdateCoordinator):
         return values
 
     async def _async_set_state(self, enabled: bool) -> None:
-        command = CMD_ENABLE if enabled else CMD_DISABLE
+        # A1A1 requests the enabled waiting state. E2E2 only enters setup mode.
+        command = CMD_WAITING if enabled else CMD_DISABLE
         await self._record_event("Schaltbefehl wird gesendet",
                                  requested_state="Enabled" if enabled else "Disabled",
                                  register=f"0x{CONTROL_REGISTER:04X}", value=f"0x{command:04X}")
