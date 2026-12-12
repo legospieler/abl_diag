@@ -9,7 +9,14 @@ Eigenständige Home-Assistant-Integration zur manuellen RS485-Diagnose einer ABL
 - Direkte Modbus-ASCII-Kommunikation über RS485.
 - Registerstände vor/nach der Umschaltung werden als Rohwerte protokolliert.
 - CSV-Messhistorie im Home-Assistant-Konfigurationsverzeichnis.
-- Kein zyklisches Polling.
+- RS485-Statussensoren: letzter Zugriff (online/offline/unknown), Zeitpunkt des letzten erfolgreichen Zugriffs und letzter Fehler.
+- Kommunikation wird ausschließlich durch echte Diagnose-I/O aktualisiert; kein zyklisches Polling oder künstlicher Verbindungstest.
+
+## RS485-Status verstehen
+
+Der Status **online** bedeutet, dass die letzte tatsächliche Modbus-Transaktion erfolgreich war. **offline** bedeutet, dass die letzte Transaktion fehlgeschlagen ist. Vor dem ersten Zugriff ist der Status **unknown**. Da absichtlich kein Hintergrund-Polling stattfindet, ist dies kein Echtzeit-Ping und kann nach einer Unterbrechung veraltet sein, bis der nächste Button eine Kommunikation auslöst.
+
+Der letzte erfolgreiche Zugriff bleibt als Zeitstempel erhalten. Der letzte Fehler bleibt als Diagnoseinformation erhalten, auch wenn spätere Zugriffe wieder funktionieren.
 
 ## Schnittstelle
 
