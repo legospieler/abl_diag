@@ -80,18 +80,20 @@ class AblDiagCoordinator(DataUpdateCoordinator):
             "communication": self.comm_state,
             "last_success": self.last_success,
             "last_error": self.last_error,
-            "events": self.event_log[-_VISIBLE_EVENT_LIMIT:],
-            "running": self.running,
+            "events": getattr(self, "event_log", [])[-_VISIBLE_EVENT_LIMIT:],
+            "running": getattr(self, "running", False),
         })
 
     def _append_event_jsonl(self, event: dict[str, Any]) -> None:
         self.event_file.parent.mkdir(parents=True, exist_ok=True)
         with self.event_file.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(event, ensure_ascii=False, default=str) + "\\n")
+            file.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
 
     async def _record_event(self, event: str, **details: Any) -> None:
         """Keep a live event list and append every event to durable JSONL storage."""
         item = {"timestamp": _now().isoformat(), "event": event, **details}
+        if not hasattr(self, "event_log"):
+            self.event_log = []
         self.event_log.append(item)
         self.event_log = self.event_log[-_VISIBLE_EVENT_LIMIT:]
         try:
@@ -237,7 +239,6 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                     "status": "complete",
                     "completed_at": _now().isoformat(),
                 })
-                await self.hass.async_add_executor_job(self._append_csv, self.last_result)
                 return self.last_result
             except BaseException as err:
                 primary_error = err
@@ -290,6 +291,8 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                         "event": "Messung beendet",
                         "status": self.last_result.get("status"),
                         "communication": self.comm_state,
+                        "last_success": self.last_success.isoformat() if self.last_success else None,
+                        "last_error": self.last_error,
                         "disabled_confirmed": disabled_confirmed,
                         "result": dict(self.last_result),
                     }
@@ -299,6 +302,11 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                         await self.hass.async_add_executor_job(self._append_event_jsonl, final_event)
                     except Exception:
                         _LOGGER.exception("Abschluss des ABL-Messprotokolls konnte nicht gespeichert werden")
+                    try:
+                        if hasattr(self, "history_file"):
+                            await self.hass.async_add_executor_job(self._append_csv, self.last_result)
+                    except Exception:
+                        _LOGGER.exception("ABL-Messhistorie konnte nicht gespeichert werden")
                     self.last_result["events"] = list(self.event_log)
                     self._publish()
                 if recovery_error is not None and primary_error is None:
