@@ -16,6 +16,8 @@ def make_coordinator():
         async_add_executor_job=AsyncMock(side_effect=lambda fn, *args: fn(*args))
     )
     coordinator.client = SimpleNamespace(read_registers=AsyncMock())
+    coordinator.entry = SimpleNamespace(data={"port": "/dev/ttyUSB0", "address": 1, "baudrate": 38400})
+    coordinator.event_log = []
     coordinator.running = False
     coordinator.last_result = {}
     coordinator.comm_state = "unknown"
