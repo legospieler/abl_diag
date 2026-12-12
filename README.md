@@ -1,6 +1,10 @@
 # ABL eMH1 Diagnose für Home Assistant
 
+**Vorbereiteter Release: 0.2.0** · Noch nicht als GitHub-Release veröffentlicht.
+
 Eigenständige Home-Assistant-Integration zur manuellen RS485-Diagnose einer ABL eMH1.
+
+Die Änderungen dieser Version sind in [CHANGELOG.md](CHANGELOG.md) dokumentiert.
 
 ## Funktionsumfang dieses Entwicklungsstands
 
@@ -44,4 +48,4 @@ Die Enabled-/Disabled-Umschaltung beeinflusst den Ladebetrieb und kann einen Lad
 
 Sobald ein Enable-Befehl versucht wurde, führt jeder Fehlerpfad einen bestmöglichen Rückschaltversuch auf Disabled einschließlich erneuter Zustandsprüfung aus. Das gilt auch bei einem Timeout beim Enable-Schreibbefehl, weil der Befehl die Wallbox trotz fehlender Antwort erreicht haben könnte. Scheitert die Rückschaltung, wird ein deutlich gekennzeichneter Sicherheitsfehler gespeichert und der ursprüngliche Diagnosefehler bleibt als auslösender Fehler erhalten. Ein erfolgreich abgeschlossener Messdatensatz wird in diesem Fall nicht erzeugt.
 
-**Dieser Entwicklungsstand ist nicht am realen Gerät validiert und noch nicht für den produktiven Einsatz freigegeben.** Die neuen Zustands- und Fehlerpfadtests müssen in CI erfolgreich sein; anschließend sind insbesondere die Statuscodes und das Rückschaltverhalten am konkreten Gerät zu verifizieren. Die CSV-Download-Oberfläche ist weiterhin offen.
+**Wichtiger Hinweis:** Dieser Entwicklungsstand ist nicht am realen Gerät validiert und noch nicht für den produktiven Einsatz freigegeben. Die CI-Tests prüfen die simulierten Modbus-Abläufe; anschließend sind insbesondere die Statuscodes und das Rückschaltverhalten am konkreten Gerät kontrolliert zu verifizieren. Die CSV-Download-Oberfläche ist weiterhin offen.
