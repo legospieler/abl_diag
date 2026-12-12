@@ -62,15 +62,14 @@ class AblDiagCoordinator(DataUpdateCoordinator):
                         self.last_result = event["result"]
             self.event_log = self.event_log[-_VISIBLE_EVENT_LIMIT:]
             for event in reversed(self.event_log):
-                if event.get("communication") in ("online", "offline"):
-                    self.comm_state = event["communication"]
-                    break
-                if event.get("event") == "RS485-Zugriff erfolgreich":
-                    self.comm_state = "online"
+                if self.last_success is None and event.get("event") == "RS485-Zugriff erfolgreich":
                     self.last_success = datetime.fromisoformat(event["timestamp"])
-                elif event.get("event") == "RS485-Zugriff fehlgeschlagen":
-                    self.comm_state = "offline"
+                if self.last_error is None and event.get("event") == "RS485-Zugriff fehlgeschlagen":
                     self.last_error = event.get("error")
+                if self.comm_state == "unknown" and event.get("communication") in ("online", "offline"):
+                    self.comm_state = event["communication"]
+                if self.last_success is not None and self.last_error is not None and self.comm_state != "unknown":
+                    break
         except OSError:
             _LOGGER.exception("ABL-Diagnoseprotokoll konnte nicht wiederhergestellt werden")
 
