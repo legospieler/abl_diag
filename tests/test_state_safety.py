@@ -15,7 +15,7 @@ def make_coordinator():
     coordinator.hass = SimpleNamespace(
         async_add_executor_job=AsyncMock(side_effect=lambda fn, *args: fn(*args))
     )
-    coordinator.client = SimpleNamespace(read_registers=AsyncMock())
+    coordinator.client = SimpleNamespace(read_registers=AsyncMock(), write_register=AsyncMock())
     coordinator.entry = SimpleNamespace(data={"port": "/dev/ttyUSB0", "address": 1, "baudrate": 38400})
     coordinator.event_log = []
     coordinator.running = False
@@ -44,6 +44,40 @@ async def test_enabled_state_is_verified_from_documented_register_block(state):
 
 
 @pytest.mark.asyncio
+async def test_enable_command_uses_a1_waiting_not_e2_setup_mode():
+    coordinator = make_coordinator()
+    calls = []
+
+    async def io(function, *args):
+        calls.append(args)
+        return None
+
+    coordinator._async_io = io
+    coordinator._record_event = AsyncMock()
+
+    await coordinator._async_set_state(True)
+
+    assert calls == [(0x0005, 0xA1A1)]
+
+
+@pytest.mark.asyncio
+async def test_disable_command_remains_e0():
+    coordinator = make_coordinator()
+    calls = []
+
+    async def io(function, *args):
+        calls.append(args)
+        return None
+
+    coordinator._async_io = io
+    coordinator._record_event = AsyncMock()
+
+    await coordinator._async_set_state(False)
+
+    assert calls == [(0x0005, 0xE0E0)]
+
+
+@pytest.mark.asyncio
 async def test_disabled_state_requires_exact_e0_readback():
     coordinator = make_coordinator()
     coordinator.client.read_registers.return_value = [0x2EE0, 0, 0, 0, 0]
@@ -58,7 +92,7 @@ async def test_disabled_state_requires_exact_e0_readback():
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("enabled", "state"),
-    [(True, 0xE0), (True, 0x00), (False, 0xA1), (False, 0xC2)],
+    [(True, 0xE0), (True, 0x00), (True, 0xE2), (False, 0xA1), (False, 0xC2)],
 )
 async def test_wrong_state_readback_is_rejected(enabled, state, monkeypatch):
     monkeypatch.setattr("custom_components.abl_diag.coordinator.asyncio.sleep", AsyncMock())

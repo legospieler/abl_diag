@@ -32,13 +32,13 @@ ABL-Dokument 05 0015 20 Rev. B bezeichnet sich ausdrücklich als **API subset** 
 - `0x002E–0x0032`: Status, CP-/Digitaleingänge, PWM und Phasenströme
 - `0x0033–0x0035`: Status und Phasenströme
 
-Das ist keine vollständige interne Registerliste der Wallbox. Nicht dokumentierte Adressen werden nicht blind gelesen. Das Steuerregister `0x0005` ist ein Schreibregister und wird nicht als Messregister behandelt.
+Das ist keine vollständige interne Registerliste der Wallbox. Nicht dokumentierte Adressen werden nicht blind gelesen. Das Steuerregister `0x0005` ist ein Schreibregister und wird nicht als Messregister behandelt. Für die Zustandssteuerung gilt: `0xA1A1` fordert den freigegebenen Wartezustand an, `0xE0E0` deaktiviert; `0xE2E2` führt in den Setup-Modus und wird von dieser Diagnose nicht als Enable-Befehl verwendet.
 
 ## Sicherheit / Teststatus
 
 Die Enabled-/Disabled-Umschaltung beeinflusst den Ladebetrieb und kann einen Ladevorgang unterbrechen. Nach jedem Schaltbefehl wird der dokumentierte Statusblock ab `0x002E` erneut gelesen:
 
-- **Enabled** gilt nur bei einem bekannten aktiven Zustand (A1, B1, B2, C2, C3, C4 oder F7) als bestätigt.
+- **Enabled** wird mit `0xA1A1` angefordert und gilt bei A1 (Warten auf Fahrzeug/EVCC) sowie den bekannten aktiven Ladezuständen B1, B2, C2, C3, C4 und F7 als bestätigt. `0xE2` ist ausschließlich Setup-Modus und wird ausdrücklich nicht als Enabled akzeptiert.
 - **Disabled** gilt ausschließlich bei Zustand E0 als bestätigt.
 - Fehlende, unvollständige oder unerwartete Rückmeldungen brechen die Diagnose ab.
 

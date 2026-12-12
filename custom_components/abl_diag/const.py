@@ -17,5 +17,4 @@ READ_BLOCKS = ((0x0001, 2), (0x0003, 1), (0x0006, 2), (0x002E, 5), (0x0033, 3))
 STATE_REGISTER = 0x0004  # Not part of the published subset; do not assume it is readable.
 CONTROL_REGISTER = 0x0005
 CMD_DISABLE = 0xE0E0
-CMD_ENABLE = 0xE2E2
-CMD_WAITING = 0xA1A1
+CMD_WAITING = 0xA1A1  # Enabled: waiting for vehicle / EVCC
