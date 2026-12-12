@@ -41,7 +41,7 @@ def _decode(line: bytes, expected_id: int, expected_function: int) -> bytes:
 class AblSerial:
     """Synchronous serial client; callers execute it in HA's executor."""
 
-    def __init__(self, port: str, address: int, baudrate: int, timeout: float = 1.0):
+    def __init__(self, port: str, address: int, baudrate: int, timeout: float = 2.0):
         self.port, self.address, self.baudrate, self.timeout = port, address, baudrate, timeout
 
     def _exchange(self, payload: bytes, function: int) -> bytes:
@@ -52,7 +52,7 @@ class AblSerial:
             connection.flush()
             line = connection.read_until(b"\n")
         if not line:
-            raise TimeoutError("Keine Antwort von der ABL eMH1")
+            raise TimeoutError(f"Keine Antwort von der ABL eMH1 innerhalb von {self.timeout:g} s")
         return _decode(line, self.address, function)
 
     def read_registers(self, start: int, count: int) -> list[int]:

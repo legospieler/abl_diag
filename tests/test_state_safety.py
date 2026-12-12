@@ -16,6 +16,8 @@ def make_coordinator():
         async_add_executor_job=AsyncMock(side_effect=lambda fn, *args: fn(*args))
     )
     coordinator.client = SimpleNamespace(read_registers=AsyncMock())
+    coordinator.entry = SimpleNamespace(data={"port": "/dev/ttyUSB0", "address": 1, "baudrate": 38400})
+    coordinator.event_log = []
     coordinator.running = False
     coordinator.last_result = {}
     coordinator.comm_state = "unknown"
@@ -58,7 +60,8 @@ async def test_disabled_state_requires_exact_e0_readback():
     ("enabled", "state"),
     [(True, 0xE0), (True, 0x00), (False, 0xA1), (False, 0xC2)],
 )
-async def test_wrong_state_readback_is_rejected(enabled, state):
+async def test_wrong_state_readback_is_rejected(enabled, state, monkeypatch):
+    monkeypatch.setattr("custom_components.abl_diag.coordinator.asyncio.sleep", AsyncMock())
     coordinator = make_coordinator()
     coordinator.client.read_registers.return_value = [0x2E00 | state, 0, 0, 0, 0]
 
@@ -68,6 +71,66 @@ async def test_wrong_state_readback_is_rejected(enabled, state):
     coordinator._async_io = io
     with pytest.raises(RuntimeError, match="nicht als"):
         await coordinator._async_verify_state(enabled)
+
+
+
+@pytest.mark.asyncio
+async def test_state_verification_retries_transient_old_state(monkeypatch):
+    coordinator = make_coordinator()
+    responses = iter([[0x2EE0, 0, 0, 0, 0], [0x2EA1, 0, 0, 0, 0]])
+    calls = []
+
+    async def io(fn, *args):
+        calls.append(args)
+        return next(responses)
+
+    coordinator._async_io = io
+    coordinator._record_event = AsyncMock()
+    monkeypatch.setattr("custom_components.abl_diag.coordinator.asyncio.sleep", AsyncMock())
+
+    assert await coordinator._async_verify_state(True) == 0xA1
+    assert len(calls) == 2
+    assert any(call.args[0] == "Zustandswechsel noch nicht bestätigt"
+               for call in coordinator._record_event.await_args_list)
+    assert coordinator._record_event.await_args.args[0] == "Zustand bestätigt"
+
+
+@pytest.mark.asyncio
+async def test_state_verification_retries_serial_timeout(monkeypatch):
+    coordinator = make_coordinator()
+    attempts = 0
+
+    async def io(fn, *args):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise TimeoutError("Antwort zu spät")
+        return [0x2EA1, 0, 0, 0, 0]
+
+    coordinator._async_io = io
+    coordinator._record_event = AsyncMock()
+    monkeypatch.setattr("custom_components.abl_diag.coordinator.asyncio.sleep", AsyncMock())
+
+    assert await coordinator._async_verify_state(True) == 0xA1
+    assert attempts == 2
+    assert coordinator._record_event.await_args.args[0] == "Zustand bestätigt"
+
+
+@pytest.mark.asyncio
+async def test_state_verification_fails_after_all_attempts(monkeypatch):
+    coordinator = make_coordinator()
+
+    async def io(fn, *args):
+        return [0x2EE0, 0, 0, 0, 0]
+
+    coordinator._async_io = io
+    coordinator._record_event = AsyncMock()
+    monkeypatch.setattr("custom_components.abl_diag.coordinator.asyncio.sleep", AsyncMock())
+
+    with pytest.raises(RuntimeError, match="5 Prüfungen"):
+        await coordinator._async_verify_state(True)
+    assert sum(1 for call in coordinator._record_event.await_args_list
+               if call.args[0] == "Zustandswechsel noch nicht bestätigt") == 5
 
 
 @pytest.mark.asyncio
