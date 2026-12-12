@@ -1,4 +1,5 @@
 """Single consolidated diagnostic and communication log sensor."""
+import json
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.entity import DeviceInfo
 
@@ -53,7 +54,7 @@ class AblDiagnosticSensor(SensorEntity):
             f"Letzter RS485-Fehler: {self.coordinator.last_error or 'keiner'}",
             "",
             "MESSERGEBNIS (vollständig):",
-            __import__("json").dumps(result, ensure_ascii=False, indent=2, default=str),
+            json.dumps(result, ensure_ascii=False, indent=2, default=str),
             "",
             f"EREIGNISPROTOKOLL ({len(events)} zuletzt gespeicherte Ereignisse):",
         ]
