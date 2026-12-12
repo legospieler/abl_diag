@@ -207,8 +207,9 @@ async def test_failed_normal_disable_verification_is_retried_in_finally():
     coordinator._async_switch_and_verify = switch
     coordinator._async_read_all = read_all
 
-    result = await coordinator.async_run_diagnostic(False)
+    with pytest.raises(RuntimeError, match="Disabled status not confirmed"):
+        await coordinator.async_run_diagnostic(False)
 
-    assert result["status"] == "complete"
     assert calls == [True, False, False]
+    assert coordinator.last_result["status"] == "error"
     assert coordinator.running is False
