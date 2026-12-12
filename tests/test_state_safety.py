@@ -164,3 +164,51 @@ async def test_successful_diagnostic_disables_before_disabled_snapshot():
         ("read", 1),
     ]
     assert coordinator.running is False
+
+
+@pytest.mark.asyncio
+async def test_enable_write_timeout_still_attempts_disable():
+    coordinator = make_coordinator()
+    calls = []
+
+    async def switch(enabled):
+        calls.append(enabled)
+        if enabled:
+            raise TimeoutError("enable ack timeout")
+        return 0xE0
+
+    coordinator._async_switch_and_verify = switch
+
+    with pytest.raises(TimeoutError, match="enable ack timeout"):
+        await coordinator.async_run_diagnostic(True)
+
+    assert calls == [True, False]
+    assert coordinator.running is False
+
+
+@pytest.mark.asyncio
+async def test_failed_normal_disable_verification_is_retried_in_finally():
+    coordinator = make_coordinator()
+    calls = []
+
+    async def switch(enabled):
+        calls.append(enabled)
+        # Enable verified; first disable attempt fails its read-back;
+        # cleanup's second disable attempt succeeds.
+        if enabled:
+            return 0xA1
+        if calls.count(False) == 1:
+            raise RuntimeError("Disabled status not confirmed")
+        return 0xE0
+
+    async def read_all():
+        return {"0x002E": "0x2EA1"}
+
+    coordinator._async_switch_and_verify = switch
+    coordinator._async_read_all = read_all
+
+    result = await coordinator.async_run_diagnostic(False)
+
+    assert result["status"] == "complete"
+    assert calls == [True, False, False]
+    assert coordinator.running is False
