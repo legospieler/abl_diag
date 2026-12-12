@@ -161,31 +161,36 @@ class AblDiagCoordinator(DataUpdateCoordinator):
             finally:
                 # Retry/ensure Disabled on every path after an enable attempt,
                 # unless a Disabled read-back has already been positively seen.
-                if enable_attempted and not disabled_confirmed:
-                    try:
-                        await self._async_switch_and_verify(False)
-                    except Exception as cleanup_err:
-                        self.comm_state = "offline"
-                        cleanup_message = (
-                            "SICHERHEITSFEHLER: Disabled konnte nach dem Diagnosefehler "
-                            f"nicht bestätigt werden: {type(cleanup_err).__name__}: {cleanup_err}"
-                        )
-                        self.last_error = cleanup_message
-                        if self.last_result:
-                            self.last_result["disable_recovery_error"] = cleanup_message
-                        self._publish()
-                        _LOGGER.exception(cleanup_message)
-                        # Preserve the original failure/cancellation. If the
-                        # workflow otherwise succeeded, fail it due to unsafe state.
-                        if primary_error is None:
-                            self.last_result = {
-                                "status": "error",
-                                "error": cleanup_message,
-                                "timestamp": _now().isoformat(),
-                            }
+                recovery_error: Exception | None = None
+                try:
+                    if enable_attempted and not disabled_confirmed:
+                        try:
+                            await self._async_switch_and_verify(False)
+                        except Exception as cleanup_err:
+                            self.comm_state = "offline"
+                            cleanup_message = (
+                                "SICHERHEITSFEHLER: Disabled konnte nach dem Diagnosefehler "
+                                f"nicht bestätigt werden: {type(cleanup_err).__name__}: {cleanup_err}"
+                            )
+                            self.last_error = cleanup_message
+                            if self.last_result:
+                                self.last_result["disable_recovery_error"] = cleanup_message
                             self._publish()
-                            raise RuntimeError(cleanup_message) from cleanup_err
-                self.running = False
+                            _LOGGER.error("%s", cleanup_message, exc_info=True)
+                            recovery_error = cleanup_err
+                            # Preserve the original failure/cancellation. If the
+                            # workflow otherwise succeeded, fail it due to unsafe state.
+                            if primary_error is None:
+                                self.last_result = {
+                                    "status": "error",
+                                    "error": cleanup_message,
+                                    "timestamp": _now().isoformat(),
+                                }
+                                self._publish()
+                finally:
+                    self.running = False
+                if recovery_error is not None and primary_error is None:
+                    raise RuntimeError(cleanup_message) from recovery_error
 
     def _append_csv(self, result):
         exists = self.history_file.exists()
