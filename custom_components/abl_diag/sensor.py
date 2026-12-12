@@ -38,9 +38,36 @@ class AblDiagnosticSensor(SensorEntity):
             return "running"
         return self.coordinator.last_result.get("status", "Noch keine Messung")
 
+
     @property
     def extra_state_attributes(self):
         result = dict(self.coordinator.last_result)
+        events = list(self.coordinator.event_log)
+        report_lines = [
+            "ABL eMH1 – DIAGNOSEBERICHT",
+            f"Status: {self.native_value}",
+            f"RS485: {self.coordinator.comm_state}",
+            f"Port: {self.coordinator.entry.data['port']}",
+            f"Letzter erfolgreicher Zugriff: "
+            f"{self.coordinator.last_success.isoformat() if self.coordinator.last_success else 'unbekannt'}",
+            f"Letzter RS485-Fehler: {self.coordinator.last_error or 'keiner'}",
+            "",
+            "MESSERGEBNIS (vollständig):",
+            __import__("json").dumps(result, ensure_ascii=False, indent=2, default=str),
+            "",
+            f"EREIGNISPROTOKOLL ({len(events)} zuletzt gespeicherte Ereignisse):",
+        ]
+        for event in events:
+            timestamp = event.get("timestamp", "")
+            name = event.get("event", "Ereignis")
+            details = {
+                key: value for key, value in event.items()
+                if key not in ("timestamp", "event")
+            }
+            suffix = __import__("json").dumps(
+                details, ensure_ascii=False, separators=(",", ":"), default=str
+            ) if details else ""
+            report_lines.append(f"{timestamp} | {name}" + (f" | {suffix}" if suffix else ""))
         result.update({
             "rs485_verbindung": self.coordinator.comm_state,
             "rs485_port": self.coordinator.entry.data["port"],
@@ -50,7 +77,9 @@ class AblDiagnosticSensor(SensorEntity):
             ),
             "letzter_rs485_fehler": self.coordinator.last_error,
             "messung_laeuft": self.coordinator.running,
-            "ereignisse": list(self.coordinator.event_log[-200:]),
+            "ereignisse": events,
+            "ereignisanzahl": len(events),
+            "diagnosebericht": "\\n".join(report_lines),
             "ereignisprotokoll_datei": "abl_diag_events.jsonl",
             "messhistorie_datei": "abl_diag_measurements.csv",
         })
