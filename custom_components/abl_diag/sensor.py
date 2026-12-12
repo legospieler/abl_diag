@@ -79,7 +79,7 @@ class AblDiagnosticSensor(SensorEntity):
             "messung_laeuft": self.coordinator.running,
             "ereignisse": events,
             "ereignisanzahl": len(events),
-            "diagnosebericht": "\\n".join(report_lines),
+            "diagnosebericht": chr(10).join(report_lines),
             "ereignisprotokoll_datei": "abl_diag_events.jsonl",
             "messhistorie_datei": "abl_diag_measurements.csv",
         })
