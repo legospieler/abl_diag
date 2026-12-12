@@ -171,22 +171,52 @@ class AblDiagCoordinator(DataUpdateCoordinator):
         await self._async_io(self.client.write_register, CONTROL_REGISTER, command)
 
     async def _async_verify_state(self, enabled: bool) -> int:
-        words = await self._async_io(
-            self.client.read_registers, _STATE_REGISTER_BLOCK, _STATE_REGISTER_COUNT
-        )
-        if len(words) != _STATE_REGISTER_COUNT:
+        """Verify state with bounded retries while the EVSE processes the command."""
+        requested = "Enabled" if enabled else "Disabled"
+        last_state: int | None = None
+        last_timeout: TimeoutError | None = None
+        for attempt in range(1, 6):
+            try:
+                words = await self._async_io(
+                    self.client.read_registers, _STATE_REGISTER_BLOCK, _STATE_REGISTER_COUNT
+                )
+                if len(words) != _STATE_REGISTER_COUNT:
+                    raise RuntimeError(
+                        f"Zustandsrückmeldung unvollständig: {len(words)} statt "
+                        f"{_STATE_REGISTER_COUNT} Register"
+                    )
+                state = words[0] & 0xFF
+                last_state = state
+                matches = state in _ENABLED_STATES if enabled else state == _DISABLED_STATE
+                if matches:
+                    await self._record_event(
+                        "Zustand bestätigt", requested_state=requested,
+                        reported_state=f"0x{state:02X}", attempt=attempt, outcome="success"
+                    )
+                    return state
+                await self._record_event(
+                    "Zustandswechsel noch nicht bestätigt", requested_state=requested,
+                    reported_state=f"0x{state:02X}", attempt=attempt,
+                    max_attempts=5, retry_in_seconds=0.5, outcome="retry"
+                )
+            except TimeoutError as err:
+                last_timeout = err
+                await self._record_event(
+                    "Zustandsrückmeldung ohne Antwort", requested_state=requested,
+                    attempt=attempt, max_attempts=5, error=str(err),
+                    retry_in_seconds=0.5, outcome="retry"
+                )
+            if attempt < 5:
+                await asyncio.sleep(0.5)
+
+        if last_state is not None:
             raise RuntimeError(
-                f"Zustandsrückmeldung unvollständig: {len(words)} statt {_STATE_REGISTER_COUNT} Register"
+                f"Wallbox wurde nicht als {requested} bestätigt "
+                f"(letzter Status 0x{last_state:02X}, 5 Prüfungen)"
             )
-        state = words[0] & 0xFF
-        if enabled and state not in _ENABLED_STATES:
-            raise RuntimeError(f"Wallbox wurde nicht als Enabled bestätigt (Status 0x{state:02X})")
-        if not enabled and state != _DISABLED_STATE:
-            raise RuntimeError(f"Wallbox wurde nicht als Disabled bestätigt (Status 0x{state:02X})")
-        await self._record_event("Zustand bestätigt",
-                                 requested_state="Enabled" if enabled else "Disabled",
-                                 reported_state=f"0x{state:02X}", outcome="success")
-        return state
+        raise RuntimeError(
+            f"Keine Zustandsrückmeldung für {requested} nach 5 Prüfungen: {last_timeout}"
+        ) from last_timeout
 
     async def _async_switch_and_verify(self, enabled: bool) -> int:
         await self._async_set_state(enabled)
