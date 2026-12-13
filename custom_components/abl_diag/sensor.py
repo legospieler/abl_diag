@@ -5,6 +5,7 @@ from homeassistant.const import EntityCategory
 from .const import DOMAIN
 from .entity import AblEmh1Entity
 
+
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([AblConnectionSensor(coordinator), AblStateSensor(coordinator)])

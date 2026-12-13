@@ -5,6 +5,7 @@ from homeassistant.helpers.entity import Entity
 from .const import DOMAIN
 from .coordinator import AblEmh1Coordinator
 
+
 class AblEmh1Entity(Entity):
     _attr_has_entity_name = True
     def __init__(self, coordinator: AblEmh1Coordinator) -> None:

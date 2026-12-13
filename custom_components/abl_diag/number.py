@@ -5,6 +5,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
 from .entity import AblEmh1Entity
 
+
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([AblChargingCurrentNumber(hass.data[DOMAIN][entry.entry_id])])
 
