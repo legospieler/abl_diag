@@ -89,4 +89,6 @@ class AblEmh1Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_set_wallbox_enable(self, enabled: bool) -> None:
         """Change physical charging enable only after protocol validation."""
-        raise HomeAssistantError("ABL eMH1-Freigabesteuerung ist noch nicht implementiert")
+        raise HomeAssistantError(
+            "ABL eMH1-Freigabesteuerung ist noch nicht implementiert"
+        )
