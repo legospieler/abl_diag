@@ -1,6 +1,7 @@
 """Wallbox and communication sensors."""
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
+
 from .const import DOMAIN
 from .entity import AblEmh1Entity
 

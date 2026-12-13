@@ -1,6 +1,7 @@
 """Common entity base without coordinator API assumptions."""
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
+
 from .const import DOMAIN
 from .coordinator import AblEmh1Coordinator
 

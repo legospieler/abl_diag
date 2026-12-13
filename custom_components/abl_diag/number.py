@@ -1,6 +1,7 @@
 """Charging current entity placeholder."""
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.exceptions import HomeAssistantError
+
 from .const import DOMAIN
 from .entity import AblEmh1Entity
 
