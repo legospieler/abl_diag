@@ -1,5 +1,6 @@
 """Separate physical and EVCC enable entities."""
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .entity import AblEmh1Entity
@@ -36,6 +37,18 @@ class AblWallboxEnableSwitch(AblEmh1Entity, SwitchEntity):
         """Do not expose unimplemented physical control."""
         return False
 
+    async def async_turn_on(self, **kwargs) -> None:
+        """Reject physical enable until the protocol is verified."""
+        raise HomeAssistantError(
+            "ABL eMH1-Ladefreigabe ist noch nicht implementiert"
+        )
+
+    async def async_turn_off(self, **kwargs) -> None:
+        """Reject physical disable until the protocol is verified."""
+        raise HomeAssistantError(
+            "ABL eMH1-Ladefreigabe ist noch nicht implementiert"
+        )
+
 
 class AblEvccEnableSwitch(AblEmh1Entity, SwitchEntity):
     """Logical EVCC enable; not the physical wallbox enable."""
@@ -55,3 +68,11 @@ class AblEvccEnableSwitch(AblEmh1Entity, SwitchEntity):
     def available(self) -> bool:
         """Keep unavailable until EVCC command handling is implemented."""
         return False
+
+    async def async_turn_on(self, **kwargs) -> None:
+        """Reject EVCC commands until the command state machine exists."""
+        raise HomeAssistantError("EVCC-Steuerlogik ist noch nicht implementiert")
+
+    async def async_turn_off(self, **kwargs) -> None:
+        """Reject EVCC commands until the command state machine exists."""
+        raise HomeAssistantError("EVCC-Steuerlogik ist noch nicht implementiert")
