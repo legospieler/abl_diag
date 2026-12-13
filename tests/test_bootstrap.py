@@ -49,7 +49,9 @@ async def test_config_entry_loads_all_platforms_without_serial_writes(hass):
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.abl_emh1_verbindungsstatus").state == "Nicht verbunden"
+    assert (
+        hass.states.get("sensor.abl_emh1_verbindungsstatus").state == "Nicht verbunden"
+    )
     for entity_id in (
         "sensor.abl_emh1_wallbox_status",
         "sensor.abl_emh1_iec_status",
