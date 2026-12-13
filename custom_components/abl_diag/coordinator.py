@@ -1,4 +1,5 @@
 """Coordinator lifecycle; protocol I/O is intentionally not implemented yet."""
+
 from __future__ import annotations
 
 import logging
@@ -80,18 +81,12 @@ class AblEmh1Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fail explicitly if a refresh is requested before driver support exists."""
-        raise UpdateFailed(
-            "ABL eMH1-Protokolltreiber ist noch nicht implementiert"
-        )
+        raise UpdateFailed("ABL eMH1-Protokolltreiber ist noch nicht implementiert")
 
     async def async_set_charging_current(self, amperes: float) -> None:
         """Set charging current only after the write protocol is verified."""
-        raise HomeAssistantError(
-            "ABL eMH1-Schreibprotokoll ist noch nicht freigegeben"
-        )
+        raise HomeAssistantError("ABL eMH1-Schreibprotokoll ist noch nicht freigegeben")
 
     async def async_set_wallbox_enable(self, enabled: bool) -> None:
         """Change physical charging enable only after protocol validation."""
-        raise HomeAssistantError(
-            "ABL eMH1-Freigabesteuerung ist noch nicht implementiert"
-        )
+        raise HomeAssistantError("ABL eMH1-Freigabesteuerung ist noch nicht implementiert")

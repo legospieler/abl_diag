@@ -1,4 +1,5 @@
 """Integration constants."""
+
 from typing import Final
 
 DOMAIN: Final = "abl_diag"

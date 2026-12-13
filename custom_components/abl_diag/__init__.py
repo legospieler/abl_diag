@@ -1,4 +1,5 @@
 """Home Assistant integration for ABL eMH1 wallboxes."""
+
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry

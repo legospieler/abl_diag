@@ -1,4 +1,5 @@
 """Config flow for ABL eMH1."""
+
 from __future__ import annotations
 
 import os
@@ -43,11 +44,9 @@ class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_SERIAL_PORT, default="/dev/ttyUSB0"): str,
-                vol.Required(
-                    CONF_BAUDRATE, default=DEFAULT_BAUDRATE
-                ): vol.In(SUPPORTED_BAUDRATES),
+                vol.Required(CONF_BAUDRATE, default=DEFAULT_BAUDRATE): vol.In(
+                    SUPPORTED_BAUDRATES
+                ),
             }
         )
-        return self.async_show_form(
-            step_id="user", data_schema=schema, errors=errors
-        )
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

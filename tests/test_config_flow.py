@@ -1,4 +1,5 @@
 """Config flow tests for ABL eMH1."""
+
 from homeassistant.config_entries import SOURCE_USER
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 

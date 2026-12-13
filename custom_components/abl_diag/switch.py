@@ -1,4 +1,5 @@
 """Separate physical and EVCC enable entities."""
+
 from homeassistant.components.switch import SwitchEntity
 
 from .const import DOMAIN

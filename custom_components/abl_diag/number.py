@@ -1,4 +1,5 @@
 """Charging current entity, unavailable until writes are verified."""
+
 from homeassistant.components.number import NumberEntity, NumberMode
 
 from .const import DOMAIN
@@ -7,9 +8,7 @@ from .entity import AblEmh1Entity
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     """Set up the charging-current entity."""
-    async_add_entities(
-        [AblChargingCurrentNumber(hass.data[DOMAIN][entry.entry_id])]
-    )
+    async_add_entities([AblChargingCurrentNumber(hass.data[DOMAIN][entry.entry_id])])
 
 
 class AblChargingCurrentNumber(AblEmh1Entity, NumberEntity):
