@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 
 from homeassistant import config_entries
-from homeassistant.const import CONF_NAME
 
 import voluptuous as vol
 
@@ -38,13 +37,12 @@ class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(port)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=str(user_input[CONF_NAME]).strip() or DEFAULT_NAME,
+                    title=DEFAULT_NAME,
                     data={**user_input, CONF_SERIAL_PORT: port},
                 )
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
                 vol.Required(CONF_SERIAL_PORT, default="/dev/ttyUSB0"): str,
                 vol.Required(
                     CONF_BAUDRATE, default=DEFAULT_BAUDRATE

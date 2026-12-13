@@ -18,6 +18,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: AblEmh1ConfigEntry) -> bool:
     """Set up an ABL eMH1 config entry."""
+    hass.data.setdefault(DOMAIN, {})
     coordinator = AblEmh1Coordinator(hass, entry)
     await coordinator.async_setup()
     hass.data[DOMAIN][entry.entry_id] = coordinator
