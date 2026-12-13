@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import os
 
+import voluptuous as vol
+
 from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
-import voluptuous as vol
 
 from .const import (
     CONF_BAUDRATE,
@@ -18,7 +19,7 @@ from .const import (
 
 
 class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle the config flow for ABL eMH1."""
+    """Handle the initial setup step."""
 
     VERSION = 1
 

@@ -1,6 +1,5 @@
 """Charging current entity, unavailable until writes are verified."""
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .entity import AblEmh1Entity
@@ -28,16 +27,10 @@ class AblChargingCurrentNumber(AblEmh1Entity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        """Return the last confirmed charging-current setpoint."""
+        """Return the last confirmed current setpoint."""
         return self.coordinator.charging_current
 
     @property
     def available(self) -> bool:
         """Keep the control unavailable until a verified driver exists."""
         return False
-
-    async def async_set_native_value(self, value: float) -> None:
-        """Reject writes until protocol semantics and limits are verified."""
-        raise HomeAssistantError(
-            "ABL eMH1-Stromvorgabe ist noch nicht implementiert"
-        )

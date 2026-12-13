@@ -1,6 +1,4 @@
 """Common entity base for the ABL eMH1 integration."""
-from typing import Any
-
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -8,7 +6,7 @@ from .const import DOMAIN
 from .coordinator import AblEmh1Coordinator
 
 
-class AblEmh1Entity(CoordinatorEntity[dict[str, Any]]):
+class AblEmh1Entity(CoordinatorEntity[AblEmh1Coordinator]):
     """Base class with stable registry identity and device information."""
 
     _attr_has_entity_name = True
