@@ -7,7 +7,10 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+)
 
 from .const import DOMAIN, STATE_UNKNOWN
 
@@ -75,16 +78,10 @@ class AblEmh1Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Prepare resources without transmitting unverified bus traffic."""
         self.async_set_updated_data(dict(self.data))
 
-    async def async_refresh(self) -> None:
-        """Publish disconnected state until protocol polling is implemented."""
-        self.async_set_updated_data(
-            {
-                **self.data,
-                "connected": False,
-                "last_error": (
-                    "ABL eMH1-Protokolltreiber ist noch nicht implementiert"
-                ),
-            }
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fail explicitly if a refresh is requested before driver support exists."""
+        raise UpdateFailed(
+            "ABL eMH1-Protokolltreiber ist noch nicht implementiert"
         )
 
     async def async_set_charging_current(self, amperes: float) -> None:

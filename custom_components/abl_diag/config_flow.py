@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import os
 
-import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
+
+import voluptuous as vol
 
 from .const import (
     CONF_BAUDRATE,
