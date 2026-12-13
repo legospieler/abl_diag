@@ -1,7 +1,9 @@
 name: Tests
+
 on:
   push:
   pull_request:
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -13,8 +15,10 @@ jobs:
       - name: Install validation tools
         run: pip install homeassistant pytest pytest-homeassistant-custom-component ruff
       - name: Compile Python
-        run: python -m compileall -q custom_components
+        run: python -m compileall -q custom_components tests
       - name: Ruff
-        run: ruff check custom_components
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
       - name: Pytest
         run: pytest -q
