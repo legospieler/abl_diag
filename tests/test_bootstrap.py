@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 ROOT = Path(__file__).parents[1]
@@ -28,11 +29,15 @@ def test_physical_wallbox_switch_is_disabled_by_default():
 
 @pytest.mark.asyncio
 async def test_config_entry_loads_all_platforms_without_serial_writes(hass):
-    """The bootstrap must load cleanly without pretending the device is online."""
+    """The bootstrap loads in HA but never claims an unverified device is online."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="ABL eMH1",
-        data={"serial_port": "/dev/ttyUSB0", "baudrate": 19200, "name": "ABL eMH1"},
+        data={
+            "serial_port": "/dev/ttyUSB0",
+            "baudrate": 19200,
+            "name": "ABL eMH1",
+        },
         options={},
     )
     entry.add_to_hass(hass)
@@ -41,12 +46,20 @@ async def test_config_entry_loads_all_platforms_without_serial_writes(hass):
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.abl_emh1_verbindungsstatus") is not None
-    assert hass.states.get("sensor.abl_emh1_wallbox_status") is None
-    assert hass.states.get("sensor.abl_emh1_iec_status") is None
-    assert hass.states.get("switch.abl_emh1_wallbox_ladefreigabe") is None
-    assert hass.states.get("switch.abl_emh1_evcc_freigabe") is None
-    assert hass.states.get("binary_sensor.abl_emh1_evcc_freigegeben") is None
+    assert (
+        hass.states.get("sensor.abl_emh1_verbindungsstatus").state
+        == "Nicht verbunden"
+    )
+    for entity_id in (
+        "sensor.abl_emh1_wallbox_status",
+        "sensor.abl_emh1_iec_status",
+        "number.abl_emh1_ladestromvorgabe",
+        "switch.abl_emh1_wallbox_ladefreigabe",
+        "switch.abl_emh1_evcc_freigabe",
+        "binary_sensor.abl_emh1_evcc_freigegeben",
+    ):
+        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
-    assert not hass.data[DOMAIN][entry.entry_id].connected
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    assert coordinator.connected is False
     await hass.config_entries.async_unload(entry.entry_id)

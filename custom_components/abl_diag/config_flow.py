@@ -7,7 +7,6 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
-from homeassistant.core import callback
 
 from .const import (
     CONF_BAUDRATE,
@@ -45,9 +44,7 @@ class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
-                vol.Required(
-                    CONF_SERIAL_PORT, default="/dev/ttyUSB0"
-                ): str,
+                vol.Required(CONF_SERIAL_PORT, default="/dev/ttyUSB0"): str,
                 vol.Required(
                     CONF_BAUDRATE, default=DEFAULT_BAUDRATE
                 ): vol.In(SUPPORTED_BAUDRATES),
@@ -56,21 +53,3 @@ class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user", data_schema=schema, errors=errors
         )
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
-    ) -> config_entries.OptionsFlow:
-        """Return the options flow."""
-        return AblEmh1OptionsFlow()
-
-
-class AblEmh1OptionsFlow(config_entries.OptionsFlow):
-    """Options flow reserved for validated device options."""
-
-    async def async_step_init(
-        self, user_input: dict[str, object] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Do not expose options that have no implemented behavior yet."""
-        return self.async_abort(reason="no_options")
