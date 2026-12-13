@@ -1,86 +1,75 @@
-"""Single consolidated diagnostic and communication log sensor."""
-import json
+"""Wallbox and communication sensors."""
+
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.const import EntityCategory
 
-from .const import DOMAIN
+from .const import DOMAIN, STATE_UNKNOWN
+from .entity import AblEmh1Entity
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(hass, entry, async_add_entities) -> None:
+    """Set up ABL eMH1 sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([AblDiagnosticSensor(coordinator, entry)])
-
-
-class AblDiagnosticSensor(SensorEntity):
-    """All diagnostic, raw register and RS485 details in one entity."""
-
-    _attr_has_entity_name = True
-    _attr_icon = "mdi:clipboard-pulse"
-
-    def __init__(self, coordinator, entry):
-        self.coordinator = coordinator
-        self._attr_unique_id = f"{entry.entry_id}_measurement_log"
-        self._attr_name = "Messprotokoll"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="ABL",
-            model="eMH1",
-        )
-
-    async def async_added_to_hass(self):
-        self.async_on_remove(
-            self.coordinator.async_add_listener(self.async_write_ha_state)
-        )
-
-    @property
-    def native_value(self):
-        if self.coordinator.running:
-            return "running"
-        return self.coordinator.last_result.get("status", "Noch keine Messung")
-
-    @property
-    def extra_state_attributes(self):
-        result = dict(self.coordinator.last_result)
-        events = list(self.coordinator.event_log)
-        report_lines = [
-            "ABL eMH1 – DIAGNOSEBERICHT",
-            f"Status: {self.native_value}",
-            f"RS485: {self.coordinator.comm_state}",
-            f"Port: {self.coordinator.entry.data['port']}",
-            f"Letzter erfolgreicher Zugriff: "
-            f"{self.coordinator.last_success.isoformat() if self.coordinator.last_success else 'unbekannt'}",
-            f"Letzter RS485-Fehler: {self.coordinator.last_error or 'keiner'}",
-            "",
-            "MESSERGEBNIS (vollständig):",
-            json.dumps(result, ensure_ascii=False, indent=2, default=str),
-            "",
-            f"EREIGNISPROTOKOLL ({len(events)} zuletzt gespeicherte Ereignisse):",
+    async_add_entities(
+        [
+            AblConnectionSensor(coordinator),
+            AblStateSensor(coordinator),
+            AblIecStatusSensor(coordinator),
         ]
-        for event in events:
-            timestamp = event.get("timestamp", "")
-            name = event.get("event", "Ereignis")
-            details = {
-                key: value for key, value in event.items()
-                if key not in ("timestamp", "event")
-            }
-            suffix = json.dumps(
-                details, ensure_ascii=False, separators=(",", ":"), default=str
-            ) if details else ""
-            report_lines.append(f"{timestamp} | {name}" + (f" | {suffix}" if suffix else ""))
-        result.update({
-            "rs485_verbindung": self.coordinator.comm_state,
-            "rs485_port": self.coordinator.entry.data["port"],
-            "letzter_erfolgreicher_rs485_zugriff": (
-                self.coordinator.last_success.isoformat()
-                if self.coordinator.last_success else None
-            ),
-            "letzter_rs485_fehler": self.coordinator.last_error,
-            "messung_laeuft": self.coordinator.running,
-            "ereignisse": events,
-            "ereignisanzahl": len(events),
-            "diagnosebericht": chr(10).join(report_lines),
-            "ereignisprotokoll_datei": "abl_diag_events.jsonl",
-            "messhistorie_datei": "abl_diag_measurements.csv",
-        })
-        return result
+    )
+
+
+class AblConnectionSensor(AblEmh1Entity, SensorEntity):
+    """Expose whether a validated device connection is available."""
+
+    _attr_name = "Verbindungsstatus"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "connection")
+
+    @property
+    def native_value(self) -> str:
+        """Return a truthful connection state."""
+        return "Verbunden" if self.coordinator.connected else "Nicht verbunden"
+
+
+class AblStateSensor(AblEmh1Entity, SensorEntity):
+    """Expose the actual wallbox state when decoded."""
+
+    _attr_name = "Wallbox-Status"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "wallbox_state")
+
+    @property
+    def native_value(self) -> str:
+        """Return the decoded wallbox state."""
+        return self.coordinator.wallbox_state
+
+    @property
+    def available(self) -> bool:
+        """Do not present placeholder data as a live device value."""
+        return self.coordinator.connected
+
+
+class AblIecStatusSensor(AblEmh1Entity, SensorEntity):
+    """Expose actual IEC state, never synthesized from EVCC state."""
+
+    _attr_name = "IEC-Status"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "iec_status")
+
+    @property
+    def native_value(self) -> str:
+        """Return the protocol-decoded IEC status."""
+        return self.coordinator.iec_status
+
+    @property
+    def available(self) -> bool:
+        """Only report IEC state after a real protocol read."""
+        return (
+            self.coordinator.connected and self.coordinator.iec_status != STATE_UNKNOWN
+        )

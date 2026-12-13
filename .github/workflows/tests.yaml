@@ -2,21 +2,42 @@ name: Tests
 
 on:
   push:
-    branches: [main, "feature/**"]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  pytest:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install homeassistant pytest pytest-asyncio pyserial
-      - name: Run unit tests
+      - name: Install validation tools
+        run: pip install homeassistant pytest pytest-homeassistant-custom-component ruff
+      - name: Compile Python
+        run: python -m compileall -q custom_components tests
+      - name: Ruff
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
+      - name: Pytest
         run: pytest -q
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Home Assistant integration
+        uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate HACS integration
+        uses: hacs/action@main
+        with:
+          category: integration
