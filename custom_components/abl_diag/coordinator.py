@@ -7,58 +7,85 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .const import STATE_UNKNOWN
+from .const import DOMAIN, STATE_UNKNOWN
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class AblEmh1Coordinator:
-    """Own the serial transport and normalized wallbox state.
+class AblEmh1Coordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Own serial transport lifecycle and normalized wallbox state.
 
     The class deliberately sends no bytes. The serial protocol, register map,
     framing and write acknowledgements must be verified before transport code
-    is added. Entities subscribe to state changes through async_add_listener.
+    is added. DataUpdateCoordinator provides HA-native entity subscriptions.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator."""
-        self.hass = hass
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            update_interval=None,
+        )
         self.entry = entry
-        self.connected = False
-        self.last_error = "Protokolltreiber noch nicht implementiert"
-        self.wallbox_state = STATE_UNKNOWN
-        self.charging_current: float | None = None
-        self.evcc_enabled = False
-        self.iec_status = STATE_UNKNOWN
-        self._listeners: set[Any] = set()
+        self.data = {
+            "connected": False,
+            "last_error": "Protokolltreiber noch nicht implementiert",
+            "wallbox_state": STATE_UNKNOWN,
+            "charging_current": None,
+            "evcc_enabled": False,
+            "iec_status": STATE_UNKNOWN,
+        }
+
+    @property
+    def connected(self) -> bool:
+        """Return whether a verified protocol connection is active."""
+        return bool(self.data["connected"])
+
+    @property
+    def last_error(self) -> str:
+        """Return the most recent transport or protocol error."""
+        return str(self.data["last_error"])
+
+    @property
+    def wallbox_state(self) -> str:
+        """Return the decoded wallbox state."""
+        return str(self.data["wallbox_state"])
+
+    @property
+    def charging_current(self) -> float | None:
+        """Return the last confirmed charging-current setpoint."""
+        value = self.data["charging_current"]
+        return float(value) if value is not None else None
+
+    @property
+    def evcc_enabled(self) -> bool:
+        """Return the retained EVCC enable request."""
+        return bool(self.data["evcc_enabled"])
+
+    @property
+    def iec_status(self) -> str:
+        """Return the actual decoded IEC status."""
+        return str(self.data["iec_status"])
 
     async def async_setup(self) -> None:
         """Prepare resources without transmitting unverified bus traffic."""
-
-    async def async_shutdown(self) -> None:
-        """Close transport resources when a verified transport is added."""
-        self._listeners.clear()
-
-    def async_add_listener(self, update_callback: Any) -> Any:
-        """Register an entity update callback and return its unsubscribe."""
-        self._listeners.add(update_callback)
-
-        def remove_listener() -> None:
-            self._listeners.discard(update_callback)
-
-        return remove_listener
-
-    def _notify_listeners(self) -> None:
-        """Notify entities after normalized state changes."""
-        for update_callback in tuple(self._listeners):
-            update_callback()
+        self.async_set_updated_data(dict(self.data))
 
     async def async_refresh(self) -> None:
-        """Refresh wallbox state once protocol polling is implemented."""
-        self.connected = False
-        self.last_error = "ABL eMH1-Protokolltreiber ist noch nicht implementiert"
-        self._notify_listeners()
+        """Publish disconnected state until protocol polling is implemented."""
+        self.async_set_updated_data(
+            {
+                **self.data,
+                "connected": False,
+                "last_error": (
+                    "ABL eMH1-Protokolltreiber ist noch nicht implementiert"
+                ),
+            }
+        )
 
     async def async_set_charging_current(self, amperes: float) -> None:
         """Set charging current only after the write protocol is verified."""

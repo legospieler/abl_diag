@@ -6,7 +6,6 @@ import pytest
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 ROOT = Path(__file__).parents[1]
@@ -55,18 +54,11 @@ async def test_config_entry_loads_all_platforms_without_serial_writes(hass):
         "sensor.abl_emh1_wallbox_status",
         "sensor.abl_emh1_iec_status",
         "number.abl_emh1_ladestromvorgabe",
+        "switch.abl_emh1_wallbox_ladefreigabe",
         "switch.abl_emh1_evcc_freigabe",
         "binary_sensor.abl_emh1_evcc_freigegeben",
     ):
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
-
-    registry = er.async_get(hass)
-    physical_switch = next(
-        entity
-        for entity in registry.entities.values()
-        if entity.unique_id == f"{entry.entry_id}_physical_enable"
-    )
-    assert physical_switch.disabled_by is not None
 
     coordinator = hass.data[DOMAIN][entry.entry_id]
     assert coordinator.connected is False

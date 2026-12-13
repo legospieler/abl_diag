@@ -69,4 +69,7 @@ class AblIecStatusSensor(AblEmh1Entity, SensorEntity):
     @property
     def available(self) -> bool:
         """Only report IEC state after a real protocol read."""
-        return self.coordinator.connected and self.coordinator.iec_status != STATE_UNKNOWN
+        return (
+            self.coordinator.connected
+            and self.coordinator.iec_status != STATE_UNKNOWN
+        )

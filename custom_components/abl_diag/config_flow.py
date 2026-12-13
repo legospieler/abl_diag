@@ -30,11 +30,10 @@ class AblEmh1ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            raw_port = str(user_input[CONF_SERIAL_PORT]).strip()
-            if not raw_port:
+            port = os.path.normpath(str(user_input[CONF_SERIAL_PORT]).strip())
+            if not port:
                 errors[CONF_SERIAL_PORT] = "required"
             else:
-                port = os.path.normpath(raw_port)
                 await self.async_set_unique_id(port)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
