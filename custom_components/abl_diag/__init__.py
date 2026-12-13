@@ -10,12 +10,6 @@ from .coordinator import AblEmh1Coordinator
 type AblEmh1ConfigEntry = ConfigEntry[AblEmh1Coordinator]
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Set up the integration domain."""
-    hass.data.setdefault(DOMAIN, {})
-    return True
-
-
 async def async_setup_entry(hass: HomeAssistant, entry: AblEmh1ConfigEntry) -> bool:
     """Set up an ABL eMH1 config entry."""
     hass.data.setdefault(DOMAIN, {})

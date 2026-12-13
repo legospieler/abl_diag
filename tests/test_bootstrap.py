@@ -18,7 +18,9 @@ def test_manifest_is_valid_json_and_matches_domain():
     )
     assert manifest["domain"] == DOMAIN
     assert manifest["config_flow"] is True
-    assert manifest["iot_class"] == "local_poll"
+    assert manifest["iot_class"] == "local_polling"
+    assert manifest["integration_type"] == "device"
+    assert manifest["categories"] == ["energy.ev_charging"]
     assert manifest["version"] == "0.3.0-dev1"
 
 
