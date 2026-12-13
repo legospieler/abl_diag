@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import os
 
-from homeassistant import config_entries
-
 import voluptuous as vol
+from homeassistant import config_entries
 
 from .const import (
     CONF_BAUDRATE,
