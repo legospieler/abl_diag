@@ -1,15 +1,11 @@
 {
   "domain": "abl_diag",
-  "name": "ABL eMH1 Diagnose",
-  "codeowners": [
-    "@LegoSpieler"
-  ],
+  "name": "ABL eMH1",
+  "codeowners": ["@LegoSpieler"],
   "config_flow": true,
   "documentation": "https://github.com/legospieler/abl_diag",
   "issue_tracker": "https://github.com/legospieler/abl_diag/issues",
   "iot_class": "local_push",
-  "requirements": [
-    "pyserial>=3.5"
-  ],
-  "version": "0.2.0"
+  "requirements": [],
+  "version": "0.3.0-dev1"
 }
